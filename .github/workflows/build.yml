@@ -55,6 +55,17 @@ jobs:
             }
             kotlinOptions { jvmTarget = "17" }
             buildFeatures { compose = true }
+            signingConfigs {
+              create("mine") {
+                storeFile = rootProject.file("mine.jks")
+                storePassword = "android"
+                keyAlias = "key"
+                keyPassword = "android"
+              }
+            }
+            buildTypes {
+              getByName("debug") { signingConfig = signingConfigs.getByName("mine") }
+            }
           }
           dependencies {
             implementation(platform("androidx.compose:compose-bom:2024.09.00"))
@@ -77,9 +88,12 @@ jobs:
             </application>
           </manifest>
           EOF
+      - name: Create signing key
+        run: keytool -genkeypair -keystore mine.jks -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Remote"
       - name: Build
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: projector-remote-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          
